@@ -22,7 +22,7 @@ jobs:
           cp AndroidManifest.xml tmp_app/android/app/src/main/AndroidManifest.xml
           cp MainActivity.kt tmp_app/android/app/src/main/kotlin/com/mksorter/photo_sorter/MainActivity.kt
           rm -rf tmp_app/test
-            - name: Packages aur gradle setting
+      - name: Packages aur gradle setting
         working-directory: tmp_app
         run: |
           flutter pub add exif google_mlkit_face_detection google_mlkit_image_labeling path_provider permission_handler
