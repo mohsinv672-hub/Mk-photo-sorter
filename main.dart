@@ -16,6 +16,7 @@ const sorted = '$root/Pictures/Sorted';
 const cats = ['Selfie', 'People', 'Food', 'Places', 'Screenshots', 'Documents', 'Others'];
 
 final themeMode = ValueNotifier(ThemeMode.dark);
+const svc = MethodChannel('svc');
 
 const catIcons = <String, IconData>{
   'Selfie': Icons.face_retouching_natural,
@@ -61,6 +62,31 @@ class _HomeState extends State<Home> {
   bool busy = false, scanning = false, stop = false, dateWise = false;
   int limit = 30;
   String status = 'Scan dabao. Aapke OK se pehle koi photo move nahi hogi.';
+
+  @override
+  void initState() {
+    super.initState();
+    restore();
+  }
+
+  Future<void> restore() async {
+    try {
+      final cf = await cacheFile;
+      if (!await cf.exists()) return;
+      final m = jsonDecode(await cf.readAsString()) as Map;
+      final tmp = <String, List<String>>{};
+      m.forEach((k, v) {
+        if (File(k as String).existsSync()) tmp.putIfAbsent(v as String, () => []).add(k);
+      });
+      if (tmp.isEmpty || busy) return;
+      setState(() {
+        plan
+          ..clear()
+          ..addAll(tmp);
+        status = 'Pichla scan memory se aaya. Move kar sakte ho ya dobara Scan dabao.';
+      });
+    } catch (_) {}
+  }
 
   Future<File> get logFile async =>
       File('${(await getApplicationDocumentsDirectory()).path}/undo.json');
@@ -166,6 +192,10 @@ class _HomeState extends State<Home> {
       skip.clear();
       status = 'Photos dhundh raha hai...';
     });
+    try {
+      await Permission.notification.request();
+      await svc.invokeMethod('start');
+    } catch (_) {}
     var labeler = newLabeler();
     var faces = FaceDetector(options: FaceDetectorOptions());
     final cf = await cacheFile;
@@ -213,6 +243,9 @@ class _HomeState extends State<Home> {
     } finally {
       try {
         await cf.writeAsString(jsonEncode(cache));
+      } catch (_) {}
+      try {
+        await svc.invokeMethod('stop');
       } catch (_) {}
       await labeler.close();
       await faces.close();
