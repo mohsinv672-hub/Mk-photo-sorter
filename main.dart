@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -185,7 +186,16 @@ class _HomeState extends State<Home> {
         try {
           var c = cache[path];
           if (c == null) {
-            c = await classify(files[i], i, labeler, faces);
+            try {
+              c = await classify(files[i], i, labeler, faces).timeout(const Duration(seconds: 15));
+            } on TimeoutException {
+              c = 'Others';
+              final ol = labeler, of = faces;
+              labeler = newLabeler();
+              faces = FaceDetector(options: FaceDetectorOptions());
+              ol.close().catchError((_) {});
+              of.close().catchError((_) {});
+            }
             cache[path] = c;
             fresh++;
             if (fresh % 40 == 0) await cf.writeAsString(jsonEncode(cache));
@@ -471,9 +481,4 @@ class _PreviewState extends State<Preview> {
                           top: 6,
                           right: 6,
                           child: Icon(off ? Icons.cancel : Icons.check_circle,
-                              color: off ? Colors.redAccent : cs.primary, size: 22)),
-                    ])));
-          }),
-    );
-  }
-}
+                              color: off ? Colors.redAccent : cs.primary, size: 22
