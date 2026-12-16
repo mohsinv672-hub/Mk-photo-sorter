@@ -481,4 +481,9 @@ class _PreviewState extends State<Preview> {
                           top: 6,
                           right: 6,
                           child: Icon(off ? Icons.cancel : Icons.check_circle,
-                              color: off ? Colors.redAccent : cs.primary, size: 22
+                              color: off ? Colors.redAccent : cs.primary, size: 22)),
+                    ])));
+          }),
+    );
+  }
+}
